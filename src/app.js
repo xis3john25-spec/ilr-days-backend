@@ -1,0 +1,64 @@
+import express from 'express';
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
+import { requireAccount } from './auth.js';
+import { cleanData, isInvalid } from './validate.js';
+
+const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+export function createApp({ store, verify, supportEmail = '', limit = 120, trustProxy = false }) {
+  const app = express();
+  // Behind Vercel's proxy, this lets rate limiting see each visitor's address.
+  if (trustProxy) app.set('trust proxy', 1);
+  app.use(helmet());
+
+  app.get('/', (req, res) => res.json({ ok: true, name: 'ILR Days backend' }));
+  app.get('/health', (req, res) => res.json({ ok: true }));
+
+  // Google Play asks for a web page explaining how to delete an account.
+  app.get('/delete-account', (req, res) => {
+    const contact = supportEmail
+      ? `<p>If you can no longer open the app, email <b>${escapeHtml(supportEmail)}</b> from your account's email address and ask us to delete your ILR Days account.</p>`
+      : '';
+    res.type('html').send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delete your ILR Days account</title><h1>Delete your ILR Days account</h1>
+<ol><li>Open ILR Days and go to <b>More</b>.</li><li>Tap <b>Delete account</b>.</li><li>Sign in once more to confirm.</li></ol>
+<p>This permanently removes your account and your cloud backup. Trips saved on your phone stay there until you reset or delete the app.</p>${contact}</html>`);
+  });
+
+  const api = express.Router();
+  api.use(rateLimit({ windowMs: 15 * 60 * 1000, limit, standardHeaders: 'draft-7', legacyHeaders: false }));
+  api.use(requireAccount(verify));
+  api.use(express.json({ limit: '1mb' }));
+  api.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+
+  api.get('/me/data', async (req, res) => {
+    res.json(await store.get(req.user.uid));
+  });
+
+  api.put('/me/data', async (req, res) => {
+    const base = req.body?.baseRevision;
+    if (!Number.isInteger(base) || base < 0) return res.status(400).json({ error: 'Invalid revision' });
+    const data = cleanData(req.body.data);
+    const revision = await store.save(req.user.uid, data, base);
+    if (revision === null) return res.status(409).json({ error: 'The backup changed. Sync again.' });
+    return res.json({ revision });
+  });
+
+  api.delete('/me/data', async (req, res) => {
+    await store.remove(req.user.uid);
+    res.status(204).end();
+  });
+
+  app.use('/api', api);
+
+  // Never log request bodies: they contain travel history.
+  app.use((err, req, res, next) => {
+    if (isInvalid(err)) return res.status(400).json({ error: err.message });
+    if (err.status >= 400 && err.status < 500) return res.status(err.status).json({ error: 'Bad request' });
+    console.error(err.name, err.message);
+    return res.status(500).json({ error: 'Server error' });
+  });
+
+  return app;
+}
