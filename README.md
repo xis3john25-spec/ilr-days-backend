@@ -24,6 +24,28 @@ All `/api` routes need `Authorization: Bearer <Firebase ID token>`.
 | GET | `/delete-account` | Public page for the Google Play data safety form |
 | GET | `/health` | Health check |
 
+## Premium (RevenueCat)
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/webhooks/revenuecat` | RevenueCat tells us about purchases, renewals, cancellations, refunds |
+| GET | `/api/me/premium` | The signed-in user's status |
+| POST | `/api/me/premium/refresh` | Re-check with RevenueCat (called by the app) |
+
+Records are in the `subscribers` collection: `premium`, `state`, `plan`, `expiresAt`, `willRenew`.
+The stored fields change when an event arrives; the API always re-checks the dates.
+
+Set up:
+1. Make a long random secret: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+2. In Vercel add it as `REVENUECAT_WEBHOOK_AUTH`. Optionally add `REVENUECAT_SECRET_API_KEY`
+   (RevenueCat > API keys > New secret API key, version V1). Redeploy.
+3. In RevenueCat > ILR Days > Integrations > Webhooks add
+   `https://ilr-days-backend.vercel.app/api/webhooks/revenuecat`, set the Authorization header
+   to the same secret, include sandbox and production events, then send a test event.
+
+Without the secret API key, a guest's purchase appears under their account only at
+the next RevenueCat event (for example a renewal).
+
 ## Deploy on Vercel
 
 1. In this folder run `npx vercel@latest` and follow the questions, or import the project at vercel.com.

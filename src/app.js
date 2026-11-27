@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import express from 'express';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
@@ -6,7 +7,16 @@ import { cleanData, isInvalid } from './validate.js';
 
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function createApp({ store, verify, supportEmail = '', limit = 120, trustProxy = false }) {
+// Compares secrets without leaking how much of them matched.
+function sameSecret(given, expected) {
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function createApp({
+  store, verify, premium, webhookAuth = '', supportEmail = '', limit = 120, trustProxy = false,
+}) {
   const app = express();
   // Behind Vercel's proxy, this lets rate limiting see each visitor's address.
   if (trustProxy) app.set('trust proxy', 1);
@@ -24,6 +34,19 @@ export function createApp({ store, verify, supportEmail = '', limit = 120, trust
 <title>Delete your ILR Days account</title><h1>Delete your ILR Days account</h1>
 <ol><li>Open ILR Days and go to <b>More</b>.</li><li>Tap <b>Delete account</b>.</li><li>Sign in once more to confirm.</li></ol>
 <p>This permanently removes your account and your cloud backup. Trips saved on your phone stay there until you reset or delete the app.</p>${contact}</html>`);
+  });
+
+  // Called by RevenueCat, not by the app, so it has its own secret header.
+  // Anything other than 200 makes RevenueCat try again later.
+  app.post('/api/webhooks/revenuecat', express.json({ limit: '200kb' }), async (req, res) => {
+    if (!premium || !webhookAuth) return res.status(503).json({ error: 'Webhook is not set up' });
+    const header = req.get('authorization') || '';
+    const allowed = sameSecret(header, webhookAuth) || sameSecret(header, `Bearer ${webhookAuth}`);
+    if (!allowed) return res.status(401).json({ error: 'Not allowed' });
+    const event = req.body?.event;
+    if (!event || typeof event.type !== 'string') return res.status(400).json({ error: 'Invalid event' });
+    await premium.handleEvent(event);
+    return res.json({ received: true });
   });
 
   const api = express.Router();
@@ -45,8 +68,19 @@ export function createApp({ store, verify, supportEmail = '', limit = 120, trust
     return res.json({ revision });
   });
 
+  if (premium) {
+    api.get('/me/premium', async (req, res) => {
+      res.json(await premium.status(req.user.uid));
+    });
+    api.post('/me/premium/refresh', async (req, res) => {
+      res.json(await premium.refresh(req.user.uid));
+    });
+  }
+
+  // Used by "Delete account": removes everything held about this user.
   api.delete('/me/data', async (req, res) => {
     await store.remove(req.user.uid);
+    if (premium) await premium.remove(req.user.uid);
     res.status(204).end();
   });
 
