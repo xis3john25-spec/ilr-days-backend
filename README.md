@@ -56,6 +56,31 @@ the next RevenueCat event (for example a renewal).
 4. Run `npx vercel@latest --prod`, then open `https://YOUR-APP.vercel.app/health`.
 5. Put that address in the app's `.env` as `EXPO_PUBLIC_API_URL`.
 
+## Analytics and admin dashboard
+
+| Endpoint | Who calls it |
+|---|---|
+| `POST /v1/events` | The app: anonymous usage events |
+| `POST /v1/survey` | The app: why a payment was cancelled |
+| `POST /v1/web` | The website: visits, calculator use, App Store taps |
+| `POST /v1/bot` | The website's server: AI and search crawlers |
+| `POST /admin/login`, `GET /admin/summary`, `/admin/users`, `/admin/export.csv`, `/admin/report.txt` | The dashboard at `https://ilr-days.vercel.app/admin/analytics` |
+
+Settings (see `.env.example`). On Vercel add:
+
+- `ADMIN_USERNAME`
+- `ADMIN_PASSWORD`: at least 12 characters, or the dashboard stays off
+- `ADMIN_SESSION_SECRET` (optional): any long random text
+- `ANALYTICS_TIMEZONE` (optional, default `Asia/Kolkata`)
+- `WEB_ORIGINS` (optional): only needed if the website gets a new address
+
+The dashboard stays signed in until it goes unused for 180 days, you sign out,
+or the password changes. Detailed events are deleted after 180 days. Country and city come from
+Vercel's headers, so they show as unknown on your own computer. Money figures
+come from the RevenueCat webhook.
+
+`npm run demo` runs the dashboard endpoints with made-up data and no database.
+
 ## Before release
 
 - Use the **HTTPS** Vercel address in the app.

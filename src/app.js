@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { requireAccount } from './auth.js';
 import { cleanData, isInvalid } from './validate.js';
+import { analyticsRoutes } from './analytics/routes.js';
 
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -15,12 +16,14 @@ function sameSecret(given, expected) {
 }
 
 export function createApp({
-  store, verify, premium, webhookAuth = '', supportEmail = '', limit = 120, trustProxy = false,
+  store, verify, premium, webhookAuth = '', supportEmail = '', limit = 120, trustProxy = false, analytics,
 }) {
   const app = express();
   // Behind Vercel's proxy, this lets rate limiting see each visitor's address.
   if (trustProxy) app.set('trust proxy', 1);
   app.use(helmet());
+  const tracking = analytics ? analyticsRoutes(analytics) : null;
+  if (tracking) app.use(tracking.router);
 
   app.get('/', (req, res) => res.json({ ok: true, name: 'ILR Days backend' }));
   app.get('/health', (req, res) => res.json({ ok: true }));
@@ -46,6 +49,8 @@ export function createApp({
     const event = req.body?.event;
     if (!event || typeof event.type !== 'string') return res.status(400).json({ error: 'Invalid event' });
     await premium.handleEvent(event);
+    // Dashboard figures only: a failure here must not make RevenueCat retry.
+    await tracking?.record.payment(event).catch((e) => console.error('Payment not recorded:', e.message));
     return res.json({ received: true });
   });
 

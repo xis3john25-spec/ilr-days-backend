@@ -5,19 +5,38 @@ import { firebaseVerifier } from './src/auth.js';
 import { connectMongo, mongoStore } from './src/store.js';
 import { premiumService, revenueCatApi } from './src/premium/service.js';
 import { mongoSubscribers } from './src/premium/store.js';
+import { mongoAnalytics } from './src/analytics/store.js';
+import { dayTools } from './src/analytics/days.js';
+import { adminAuth } from './src/admin/auth.js';
 
 const {
   MONGODB_URI, PORT = 4000, FIREBASE_PROJECT_ID = 'ilr-days', SUPPORT_EMAIL, VERCEL,
   REVENUECAT_WEBHOOK_AUTH, REVENUECAT_SECRET_API_KEY,
+  ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_SESSION_SECRET, ANALYTICS_TIMEZONE, WEB_ORIGINS, NODE_ENV,
 } = process.env;
+
+const subscribers = mongoSubscribers(MONGODB_URI);
+const auth = adminAuth({
+  username: ADMIN_USERNAME,
+  password: ADMIN_PASSWORD,
+  secret: ADMIN_SESSION_SECRET || REVENUECAT_WEBHOOK_AUTH || MONGODB_URI,
+  live: Boolean(VERCEL) || NODE_ENV === 'production',
+});
 
 const app = createApp({
   store: mongoStore(MONGODB_URI),
   verify: firebaseVerifier(FIREBASE_PROJECT_ID),
-  premium: premiumService(mongoSubscribers(MONGODB_URI), revenueCatApi(REVENUECAT_SECRET_API_KEY)),
+  premium: premiumService(subscribers, revenueCatApi(REVENUECAT_SECRET_API_KEY)),
   webhookAuth: REVENUECAT_WEBHOOK_AUTH,
   supportEmail: SUPPORT_EMAIL,
   trustProxy: Boolean(VERCEL),
+  analytics: {
+    store: mongoAnalytics(MONGODB_URI),
+    tools: dayTools(ANALYTICS_TIMEZONE || undefined),
+    auth,
+    webOrigins: (WEB_ORIGINS || 'https://ilr-days.vercel.app').split(',').map((o) => o.trim()).filter(Boolean),
+    subscriberCounts: subscribers.counts,
+  },
 });
 
 export default app;

@@ -1,6 +1,7 @@
 // One document per customer in the `subscribers` collection.
 import mongoose from 'mongoose';
 import { connectMongo } from '../store.js';
+import { statusOf } from './rules.js';
 
 const schema = new mongoose.Schema(
   {
@@ -21,6 +22,19 @@ const Subscriber = mongoose.model('Subscriber', schema);
 export function mongoSubscribers(uri) {
   const connect = () => connectMongo(uri);
   return {
+    // How many customers are in each state right now, for the admin dashboard.
+    async counts(envs) {
+      await connect();
+      const wanted = envs.map((e) => (e === 'prod' ? 'PRODUCTION' : 'SANDBOX'));
+      const counts = {};
+      for await (const doc of Subscriber.find({}, { products: 1 }).lean().cursor()) {
+        const products = Object.values(doc.products || {});
+        if (!products.some((p) => wanted.includes(p.environment))) continue;
+        const { state } = statusOf(doc.products);
+        counts[state] = (counts[state] || 0) + 1;
+      }
+      return counts;
+    },
     async find(ids) {
       await connect();
       const docs = await Subscriber.find({ _id: { $in: ids } }).lean();
