@@ -40,7 +40,7 @@ export function cleanData(data) {
 }
 
 // The languages the app is translated into.
-export const LANGUAGES = ['en', 'ar', 'bn', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'id', 'it', 'ja', 'ko', 'nb', 'nl', 'pa', 'pl', 'pt', 'ru', 'sv', 'tr', 'ur', 'zh-Hans'];
+export const LANGUAGES = ['en', 'ar', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hr', 'hu', 'id', 'it', 'ja', 'kn', 'ko', 'ms', 'nb', 'nl', 'pa', 'pl', 'pt', 'ro', 'ru', 'sk', 'sl', 'sv', 'tr', 'uk', 'ur', 'vi', 'zh-Hans', 'zh-Hant'];
 
 export function cleanLanguage(value) {
   if (!LANGUAGES.includes(value)) throw new Invalid('Invalid language');
