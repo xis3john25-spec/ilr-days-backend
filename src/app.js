@@ -3,7 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { requireAccount } from './auth.js';
-import { cleanData, isInvalid } from './validate.js';
+import { cleanData, cleanLanguage, isInvalid } from './validate.js';
 import { analyticsRoutes } from './analytics/routes.js';
 
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -16,7 +16,7 @@ function sameSecret(given, expected) {
 }
 
 export function createApp({
-  store, verify, premium, webhookAuth = '', supportEmail = '', limit = 120, trustProxy = false, analytics,
+  store, verify, premium, webhookAuth = '', supportEmail = '', limit = 120, trustProxy = false, analytics, preferences,
 }) {
   const app = express();
   // Behind Vercel's proxy, this lets rate limiting see each visitor's address.
@@ -73,6 +73,14 @@ export function createApp({
     return res.json({ revision });
   });
 
+  // The language a signed-in user reads the app in.
+  if (preferences) {
+    api.put('/me/language', async (req, res) => {
+      await preferences.setLanguage(req.user.uid, cleanLanguage(req.body?.language));
+      res.status(204).end();
+    });
+  }
+
   if (premium) {
     api.get('/me/premium', async (req, res) => {
       res.json(await premium.status(req.user.uid));
@@ -85,6 +93,7 @@ export function createApp({
   // Used by "Delete account": removes everything held about this user.
   api.delete('/me/data', async (req, res) => {
     await store.remove(req.user.uid);
+    if (preferences) await preferences.remove(req.user.uid);
     if (premium) await premium.remove(req.user.uid);
     res.status(204).end();
   });

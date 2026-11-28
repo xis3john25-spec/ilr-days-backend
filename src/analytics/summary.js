@@ -17,6 +17,7 @@ const FEATURES = [
   ['trip_simulated', 'Used the trip simulator'], ['newrules_viewed', 'Viewed old vs new rules'],
   ['export_done', 'Exported travel history'], ['reminders_changed', 'Changed reminders'],
   ['notification_opened', 'Opened a reminder'], ['legal_link_tapped', 'Opened terms or privacy'],
+  ['language_changed', 'Changed the app language'], ['support_tapped', 'Tapped feedback or support'],
   ['sign_out', 'Signed out'], ['account_deleted', 'Deleted their account'],
 ];
 
@@ -171,6 +172,7 @@ export async function buildSummary({ store, tools, subscriberCounts }, { days = 
       trips: tally(inRange.map((i) => i.traits?.trips)),
       appVersions: tally(inRange.map((i) => i.appVersion), 10),
       osVersions: tally(inRange.map((i) => i.osVersion), 10),
+      appLanguages: tally(inRange.map((i) => i.traits?.language), 25),
       languages: tally(inRange.map((i) => i.locale), 12),
     },
     retention: retention(installs, actives, from, tools, now),

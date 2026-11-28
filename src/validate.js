@@ -39,4 +39,12 @@ export function cleanData(data) {
   };
 }
 
+// The languages the app is translated into.
+export const LANGUAGES = ['en', 'ar', 'bn', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'id', 'it', 'ja', 'ko', 'nb', 'nl', 'pa', 'pl', 'pt', 'ru', 'sv', 'tr', 'ur', 'zh-Hans'];
+
+export function cleanLanguage(value) {
+  if (!LANGUAGES.includes(value)) throw new Invalid('Invalid language');
+  return value;
+}
+
 export const isInvalid = (e) => e instanceof Invalid;

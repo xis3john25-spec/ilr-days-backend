@@ -14,14 +14,14 @@ export const APP_EVENTS = new Set([
   'purchase_cancelled', 'purchase_failed', 'restore_tapped', 'restore_result',
   'survey_shown', 'survey_answered', 'survey_skipped',
   // reminders and links
-  'reminders_changed', 'notification_opened', 'legal_link_tapped',
+  'reminders_changed', 'notification_opened', 'legal_link_tapped', 'language_changed', 'support_tapped',
 ]);
 
 // Short categorical details that counts are broken down by.
 export const DIMENSIONS = ['screen', 'step', 'method', 'new', 'source', 'plan', 'result', 'reason', 'format', 'value', 'kind', 'route', 'bucket'];
 
 // Facts about the install itself, kept on its record.
-export const TRAITS = ['premium', 'signIn', 'route', 'trips'];
+export const TRAITS = ['premium', 'signIn', 'route', 'trips', 'language'];
 
 export const SURVEY_REASONS = ['too_expensive', 'not_sure', 'want_trial', 'one_time', 'missing_feature', 'not_ready', 'payment_issue', 'other'];
 export const SURVEY_NEEDS = ['count_days', 'plan_trips', 'citizenship', 'export_history', 'widgets', 'just_looking', 'other'];

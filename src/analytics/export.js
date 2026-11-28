@@ -32,6 +32,8 @@ Countries:
 ${list(s.users.countries)}
 Visa routes:
 ${list(s.users.routes)}
+App language:
+${list(s.users.appLanguages)}
 
 ## Onboarding
 ${steps(s.onboarding)}

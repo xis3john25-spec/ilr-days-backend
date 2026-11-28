@@ -38,8 +38,18 @@ const sample = {
   trips: [{ id: 't1', countryCode: 'FR', leave: '2026-01-01', back: '2026-01-10', reason: 'Holiday', notes: '', source: 'manual' }],
 };
 
+function memoryPreferences() {
+  const docs = new Map();
+  return {
+    docs,
+    setLanguage: async (uid, language) => { docs.set(uid, language); },
+    remove: async (uid) => { docs.delete(uid); },
+  };
+}
+const preferences = memoryPreferences();
+
 async function start(t) {
-  const server = createApp({ store: memoryStore(), verify: firebaseVerifier('ilr-days', publicKey), limit: 1000 }).listen(0);
+  const server = createApp({ store: memoryStore(), verify: firebaseVerifier('ilr-days', publicKey), limit: 1000, preferences }).listen(0);
   await new Promise((r) => server.once('listening', r));
   t.after(() => server.close());
   const url = `http://127.0.0.1:${server.address().port}`;
@@ -53,6 +63,17 @@ async function start(t) {
     return { status: res.status, body: res.headers.get('content-type')?.includes('json') ? JSON.parse(text) : text };
   };
 }
+
+test('saves the language of a signed-in user, and forgets it with the account', async (t) => {
+  const call = await start(t);
+  const me = await token('lang-user');
+  assert.equal((await call('PUT', '/api/me/language', null, { language: 'pa' })).status, 401);
+  assert.equal((await call('PUT', '/api/me/language', me, { language: 'xx' })).status, 400);
+  assert.equal((await call('PUT', '/api/me/language', me, { language: 'pa' })).status, 204);
+  assert.equal(preferences.docs.get('lang-user'), 'pa');
+  assert.equal((await call('DELETE', '/api/me/data', me)).status, 204);
+  assert.equal(preferences.docs.has('lang-user'), false);
+});
 
 test('rejects missing, forged, expired, wrong-project and guest tokens', async (t) => {
   const call = await start(t);

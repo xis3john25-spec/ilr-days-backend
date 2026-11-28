@@ -8,6 +8,7 @@ import { mongoSubscribers } from './src/premium/store.js';
 import { mongoAnalytics } from './src/analytics/store.js';
 import { dayTools } from './src/analytics/days.js';
 import { adminAuth } from './src/admin/auth.js';
+import { mongoPreferences } from './src/preferences.js';
 
 const {
   MONGODB_URI, PORT = 4000, FIREBASE_PROJECT_ID = 'ilr-days', SUPPORT_EMAIL, VERCEL,
@@ -27,6 +28,7 @@ const app = createApp({
   store: mongoStore(MONGODB_URI),
   verify: firebaseVerifier(FIREBASE_PROJECT_ID),
   premium: premiumService(subscribers, revenueCatApi(REVENUECAT_SECRET_API_KEY)),
+  preferences: mongoPreferences(MONGODB_URI),
   webhookAuth: REVENUECAT_WEBHOOK_AUTH,
   supportEmail: SUPPORT_EMAIL,
   trustProxy: Boolean(VERCEL),
