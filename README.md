@@ -64,7 +64,7 @@ the next RevenueCat event (for example a renewal).
 | `POST /v1/survey` | The app: why a payment was cancelled |
 | `POST /v1/web` | The website: visits, calculator use, App Store taps |
 | `POST /v1/bot` | The website's server: AI and search crawlers |
-| `POST /admin/login`, `GET /admin/summary`, `/admin/users`, `/admin/export.csv`, `/admin/report.txt` | The dashboard at `https://ilr-days.vercel.app/admin/analytics` |
+| `POST /admin/login`, `GET /admin/summary`, `/admin/users`, `/admin/export.csv`, `/admin/report.txt` | The dashboard at `https://ilrdays.com/admin/analytics` |
 
 Settings (see `.env.example`). On Vercel add:
 

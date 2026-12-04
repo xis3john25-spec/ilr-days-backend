@@ -36,7 +36,7 @@ const app = createApp({
     store: mongoAnalytics(MONGODB_URI),
     tools: dayTools(ANALYTICS_TIMEZONE || undefined),
     auth,
-    webOrigins: (WEB_ORIGINS || 'https://ilr-days.vercel.app').split(',').map((o) => o.trim()).filter(Boolean),
+    webOrigins: (WEB_ORIGINS || 'https://ilrdays.com,https://www.ilrdays.com,https://ilr-days.vercel.app').split(',').map((o) => o.trim()).filter(Boolean),
     subscriberCounts: subscribers.counts,
   },
 });

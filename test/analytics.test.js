@@ -9,7 +9,7 @@ import { adminAuth } from '../src/admin/auth.js';
 import { classifyBot, classifyChannel, sanitizePath } from '../src/analytics/webSpec.js';
 import { toCsv } from '../src/analytics/export.js';
 
-const SITE = 'https://ilr-days.vercel.app';
+const SITE = 'https://ilrdays.com';
 const PASSWORD = 'a-long-test-password';
 const PHONE = 'install-0001-abcd';
 const BROWSER = 'Mozilla/5.0 (iPhone) Safari';
